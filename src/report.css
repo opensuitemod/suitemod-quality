@@ -1,0 +1,44 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f6f8fb; color: #17243b; font: 15px/1.5 system-ui,sans-serif; font-variant-numeric: tabular-nums }
+main { max-width: 990px; margin: auto; padding: 0 24px 40px; overflow-wrap: anywhere }
+header, .title, .caption, header strong { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+header { border-bottom: 1px solid #dce2ec; padding: 24px 0 }
+header strong { font-size: 18px; letter-spacing: -.03em }
+i { width: 20px; height: 20px; background: conic-gradient(#2456dc 75%,transparent 0); border: 3px solid #2456dc; border-radius: 4px; position: relative }
+i:after { content: ""; position:absolute; inset:-3px; background: linear-gradient(white,white) center/2px 100% no-repeat,linear-gradient(white,white) center/100% 2px no-repeat }
+.title { margin: 32px 0 }
+h1,h2 { margin: 0; letter-spacing: -.03em; line-height: 1.2 }
+h1 { font-size: clamp(24px,4vw,36px) }
+h2 { font-size: 17px }
+b { padding: 5px 12px; border-radius: 6px }
+.passed,.pass { color: #08623f }
+.passed { background: #dcf7ec }
+.failed,.fail,.error { color: #ab2424 }
+.failed { background: #fee5e3 }
+.planned { color: #244fb4; background: #edf2ff }
+nav { margin: 0 0 28px }
+a { color: #204fc1 }
+.caption { margin: 0 0 12px }
+ol { list-style:none; padding:0; margin:0; border-radius:12px; background:white; border:1px solid #dce2ec }
+ol li { padding: 16px 22px }
+ol li + li { border-top:1px solid #e2e7ef }
+li:target { background: #fff6e8 }
+.row { display:grid; grid-template-columns: 100px minmax(0,1fr) auto; align-items:baseline; gap: 12px }
+summary { cursor:pointer; font-weight:600 }
+summary:hover { color:#2456dc }
+summary span { margin:0 12px 0 4px; font-weight:400 }
+.state { font-weight:650; font-size:14px }
+header span, small, time, summary span, footer, .caption span { color: #526177; font-size:13px }
+code { display:block; margin:10px 0 6px; padding:10px; border-radius:6px; background:#f2f5fa; white-space:pre-wrap }
+p { margin: 6px 0 0 112px; font-size:14px }
+footer { margin-top:20px }
+@media(max-width:620px) {
+ main { padding-inline:14px }
+ header strong { font-size:15px }
+ header span { text-align:right }
+ ol li { padding:14px }
+ .row { grid-template-columns:1fr auto; gap:5px }
+ details { grid-column:1/-1;grid-row:2 }
+ p { margin-left:0 }
+}
+@media print { body { background:white } ol li { break-inside:avoid } }

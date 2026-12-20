@@ -1,0 +1,36 @@
+# Copy to .github/workflows/quality.yml in a consumer project.
+# Keep a reviewed copy of the runner at vendor/suitemod-quality.
+name: Project checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the local runner
+        working-directory: vendor/suitemod-quality
+        run: cargo install --locked --path .
+      - name: Prepare the project toolchain
+        run: rustup component add clippy rustfmt
+      # For Rust line coverage also run rustup component add llvm-tools-preview
+      # and cargo install cargo-llvm-cov --version 0.9.4 --locked.
+      - name: Install locked dependencies
+        run: suitemod-quality install --config suitemod-quality.toml
+      - name: Run project checks
+        run: suitemod-quality full --config suitemod-quality.toml --json --html quality.html > quality.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: quality-report
+          path: |
+            quality.html
+            quality.json

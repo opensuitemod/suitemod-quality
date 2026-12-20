@@ -1,0 +1,29 @@
+# Put this beside the project's Cargo.toml and adapt the package names.
+name = "workshop"
+
+[rust]
+path = "."
+coverage = { min_lines = 80 }
+
+[rust.policy]
+ban = ["obsolete-driver"]
+deny_duplicates = true
+# Expressions must match the manifest exactly. Review the full dependency set first.
+# allow_licenses = ["MIT", "Apache-2.0", "MIT OR Apache-2.0"]
+
+[[rust.policy.boundaries]]
+from = "workshop-core"
+forbid = ["workshop-http", "workshop-postgres"]
+
+[frontend]
+path = "client"
+check = ["lint", "typecheck"]
+test = "test:ci"
+coverage = { script = "coverage", min_lines = 75 }
+
+[frontend.policy]
+deny_duplicates = true
+
+[[frontend.policy.boundaries]]
+from = "@workshop/ui"
+forbid = ["@workshop/admin"]

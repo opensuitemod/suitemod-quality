@@ -1,0 +1,34 @@
+name: Suitemod Quality
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare the pinned toolchain and helper linter
+        run: |
+          rustup show active-toolchain
+          pipx install ruff==0.17.8
+      - name: Check the runner and Python helper
+        run: ./check fast --target quality --json --html quality.html > quality.json
+      - name: Test the installed binary outside the checkout
+        run: |
+          cargo install --path . --locked
+          cd "$RUNNER_TEMP"
+          cargo new --vcs none --lib example
+          cd example
+          cargo generate-lockfile
+          suitemod-quality init
+          suitemod-quality full --config suitemod-quality.toml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: quality-report
+          path: |
+            quality.json
+            quality.html

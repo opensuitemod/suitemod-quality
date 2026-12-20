@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+if ! command -v cargo >/dev/null 2>&1 && [ -f "$HOME/.cargo/env" ]; then
+    . "$HOME/.cargo/env"
+fi
+export PATH="$here/target/bin:$here/.venv/bin:$PATH"
+(cd "$here" && cargo build --quiet --locked --target-dir "$here/target")
+export SUITEMOD_QUALITY_DIR="$here"
+exec "$here/target/debug/suitemod-quality" "$@"
