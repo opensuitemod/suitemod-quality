@@ -1,8 +1,50 @@
 # Suitemod Quality
 
-Run Rust and frontend checks from one command. See which package introduced a forbidden dependency, enforce line coverage thresholds and share a self-contained HTML report. Suitemod Quality runs your project’s tools locally and returns a failing exit status when a check fails or cannot run.
+[![Latest GitHub release](https://img.shields.io/github/v/release/opensuitemod/suitemod-quality?logo=github&color=2757cc)](https://github.com/opensuitemod/suitemod-quality/releases/latest)
+[![GitHub Actions on main](https://github.com/opensuitemod/suitemod-quality/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/opensuitemod/suitemod-quality/actions/workflows/quality.yml)
+[![Rust edition 2024](https://img.shields.io/badge/Rust-2024-9a4522?logo=rust)](https://github.com/opensuitemod/suitemod-quality/blob/main/Cargo.toml)
+[![MIT license](https://img.shields.io/github/license/opensuitemod/suitemod-quality?color=53657d)](https://github.com/opensuitemod/suitemod-quality/blob/main/LICENSE)
 
-[Installation and presets](docs/getting-started.md) · [Example configuration](examples/suitemod-quality.toml) · [GitHub Actions example](examples/quality.yml) · [Built-in checks](#check-a-suitemod-change)
+Run Rust, React and TypeScript checks with one command. Trace unexpected dependencies, enforce coverage thresholds and share an offline HTML report with the team.
+
+[Install the CLI](#check-your-own-project) · [Configuration guide](docs/getting-started.md) · [Example project settings](examples/suitemod-quality.toml) · [GitHub Actions](examples/quality.yml)
+
+| Capability | What you can verify |
+| --- | --- |
+| [Presets](docs/getting-started.md#generate-a-configuration) | Check Rust feature combinations, TypeScript types, lint rules and existing npm scripts. |
+| [Coverage](docs/getting-started.md#measure-line-coverage) | Set separate Rust and frontend line minimums. Detect missing or stale reports. |
+| [Dependency policies](docs/getting-started.md#keep-modules-independent) | Flag multiple versions, banned packages and unexpected license declarations. Trace indirect dependencies between packages. |
+| [CI reports](docs/getting-started.md#run-in-ci) | Use JSON for automation and HTML to inspect failures offline. |
+
+Coverage and package rules are opt-in. Paths resolve relative to the TOML file. See [standalone modes](docs/index.md#standalone-project-modes) for exact coverage.
+
+## Catch a dependency that tests miss
+
+In this sample Rust workspace, the core must stay independent of PostgreSQL. The tests pass, but the reporting package pulls in the database adapter. Quality shows the entire path so you can see which dependency to change.
+
+![A Quality report shows passing formatting, Clippy and tests, then traces the forbidden path from workshop-core through workshop-reports to workshop-postgres](docs/dependency-report.png)
+
+<details>
+<summary>See the boundary rule and command behind this report</summary>
+
+Save this as `suitemod-quality.toml` in a workspace with the three example crates. For your own project, replace the crate names with yours.
+
+```toml
+name = "workshop"
+[rust]
+path = "."
+[[rust.policy.boundaries]]
+from = "workshop-core"
+forbid = ["workshop-postgres"]
+```
+
+```sh
+suitemod-quality fast --config suitemod-quality.toml --html report.html
+```
+
+The example exits with status 1 because the dependency violates the rule. Open `report.html` to inspect the chain. A successful run exits with status 0.
+
+</details>
 
 ## Check your own project
 
@@ -14,7 +56,7 @@ cd suitemod-quality
 cargo install --locked --path .
 ```
 
-In a trusted Rust or npm project with dependencies installed, generate a configuration and review the commands before running them.
+Change to your trusted Rust or npm project with dependencies installed. Generate a configuration and review the commands before running them.
 
 ```sh
 suitemod-quality init
@@ -22,6 +64,8 @@ suitemod-quality full --config suitemod-quality.toml --list
 suitemod-quality fast --config suitemod-quality.toml
 suitemod-quality full --config suitemod-quality.toml --html quality.html --json > quality.json
 ```
+
+Open `quality.html` to review the results. Each check expands to show its command and working directory.
 
 Choose `init --preset rust`, `typescript`, `react` or `mixed` to override detection. The generator keeps existing files intact. You can also write the configuration yourself.
 
@@ -36,15 +80,6 @@ path = "client"
 check = ["lint", "typecheck"]
 test = "test:browser"
 ```
-
-| Capability | What you can verify |
-| --- | --- |
-| [Presets](docs/getting-started.md#generate-a-configuration) | Check Rust feature combinations, TypeScript types, lint rules and existing npm scripts. |
-| [Coverage](docs/getting-started.md#measure-line-coverage) | Set separate Rust and frontend line minimums. Detect missing or stale reports. |
-| [Dependency policies](docs/getting-started.md#keep-modules-independent) | Flag multiple versions, banned packages and unexpected license declarations. Trace indirect dependencies between packages. |
-| [CI reports](docs/getting-started.md#run-in-ci) | Use JSON for automation and HTML to inspect failures offline. |
-
-Coverage and package rules are opt-in. Paths resolve relative to the TOML file. See [standalone modes](docs/index.md#standalone-project-modes) for exact coverage.
 
 ## Check a Suitemod change
 
@@ -104,3 +139,7 @@ Each report covers just the requested scope. An Administration dependency issue 
 To work on Quality itself, run `./check fast --target quality`. Keep package-specific tests and database safeguards in their owning checkouts.
 
 [How checks work](docs/index.md) · [Runner](src/main.rs) · [License](LICENSE)
+
+## Contribute
+
+[Report a bug or request a feature](https://github.com/opensuitemod/suitemod-quality/issues/new/choose) · [Contribution guide](https://github.com/opensuitemod/.github/blob/main/CONTRIBUTING.md) · [Report a security issue privately](https://github.com/opensuitemod/.github/blob/main/SECURITY.md)
