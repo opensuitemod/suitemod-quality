@@ -1,7 +1,7 @@
 # Line coverage
 
-[Source 44eebe1c](https://github.com/opensuitemod/suitemod-quality/commit/44eebe1c2a9c319b54db59749b8c5bf6b0f7db6f) · [Workflow run](https://github.com/opensuitemod/suitemod-quality/actions/runs/50698034833)
+[Source d0436ce7](https://github.com/opensuitemod/suitemod-quality/commit/d0436ce7f33729bc113df3f02bb977425109038f) · [Workflow run](https://github.com/opensuitemod/suitemod-quality/actions/runs/50698875911)
 
 | Scope | Covered | Total | Lines |
 | --- | ---: | ---: | ---: |
-| rust cli lines | 1033 | 1273 | 81.1% |
+| rust cli lines | 1174 | 1273 | 92.2% |
