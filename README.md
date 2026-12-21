@@ -2,6 +2,7 @@
 
 [![Latest GitHub release](https://img.shields.io/github/v/release/opensuitemod/suitemod-quality?logo=github&color=2757cc)](https://github.com/opensuitemod/suitemod-quality/releases/latest)
 [![GitHub Actions on main](https://github.com/opensuitemod/suitemod-quality/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/opensuitemod/suitemod-quality/actions/workflows/quality.yml)
+[![rust cli line coverage](https://raw.githubusercontent.com/opensuitemod/suitemod-quality/coverage/rust-cli.svg)](https://github.com/opensuitemod/suitemod-quality/tree/coverage)
 [![Rust edition 2024](https://img.shields.io/badge/Rust-2024-9a4522?logo=rust)](https://github.com/opensuitemod/suitemod-quality/blob/main/Cargo.toml)
 [![MIT license](https://img.shields.io/github/license/opensuitemod/suitemod-quality?color=53657d)](https://github.com/opensuitemod/suitemod-quality/blob/main/LICENSE)
 
@@ -139,6 +140,16 @@ Each report covers just the requested scope. An Administration dependency issue 
 To work on Quality itself, run `./check fast --target quality`. Keep package-specific tests and database safeguards in their owning checkouts.
 
 [How checks work](docs/index.md) · [Runner](src/main.rs) · [License](LICENSE)
+
+## Line coverage
+
+The badge measures the Rust CLI in `src/`. Python helper tests run separately. [See line counts and the measured commit](https://github.com/opensuitemod/suitemod-quality/tree/coverage). To reproduce the measurement from the repository root, run
+
+```sh
+rustup component add llvm-tools-preview
+cargo install cargo-llvm-cov --version 0.9.4 --locked
+cargo llvm-cov --locked --workspace --all-features
+```
 
 ## Contribute
 
