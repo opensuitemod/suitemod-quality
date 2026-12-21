@@ -289,3 +289,156 @@ fn forced_presets_only_plan_the_chosen_stack() {
         assert!(project.command(&contents, &["fast"]).status.success());
     }
 }
+
+#[test]
+fn init_refuses_ambiguous_manifests_and_prefers_project_scripts() {
+    let example = Example::new("ambiguous");
+    let config = example.0.join("suitemod-quality.toml");
+    let manifest = example.0.join("package.json");
+    fs::write(&manifest, "{}").unwrap();
+    let init = || {
+        example
+            .cli()
+            .args(["init", "--preset", "react"])
+            .output()
+            .unwrap()
+    };
+    assert_eq!(init().status.code(), Some(2));
+    assert!(!config.exists());
+    fs::remove_file(manifest).unwrap();
+    assert_eq!(init().status.code(), Some(2)); // no linter
+    assert!(!config.exists());
+    let client = example.0.join("client/package.json");
+    for (scripts, expected) in [
+        (json!({}), vec!["eslint.js", "prettier.cjs"]),
+        (
+            json!({"lint":"lint", "typecheck":"types", "format:check":"fmt"}),
+            vec!["npm run lint", "npm run typecheck", "npm run format:check"],
+        ),
+    ] {
+        let package = json!({"devDependencies":{"eslint":"9","prettier":"3"},"scripts":scripts});
+        fs::write(&client, package.to_string()).unwrap();
+        assert!(init().status.success());
+        let plan = example
+            .cli()
+            .args(["fast", "--config", "suitemod-quality.toml", "--list"])
+            .output()
+            .unwrap();
+        assert!(plan.status.success());
+        let text = String::from_utf8(plan.stdout).unwrap();
+        assert!(expected.iter().all(|cmd| text.contains(cmd)), "{text}");
+        assert_eq!(text.contains("eslint.js"), scripts == json!({}));
+        fs::remove_file(&config).unwrap();
+    }
+}
+
+#[test]
+fn artifact_check_distinguishes_missing_checkout_from_missing_archive() {
+    let project = Example::new("artifacts");
+    let inspect = || {
+        let run = project
+            .cli()
+            .args([
+                "artifacts",
+                "--target",
+                "admin",
+                "--workspace",
+                ".",
+                "--json",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(run.status.code(), Some(1));
+        serde_json::from_slice::<Value>(&run.stdout).unwrap()["checks"][0].clone()
+    };
+    assert_eq!(inspect()["status"], "error");
+    let dir = project.0.join("suitemod-ui/packages/admin");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("package.json"),
+        r#"{"name":"@suitemod/admin","version":"1.0.0"}"#,
+    )
+    .unwrap();
+    let result = inspect();
+    assert_eq!(result["status"], "fail");
+    assert!(
+        result["details"].to_string().contains("SHA256SUMS"),
+        "{result}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn release_reports_independent_failures_even_when_a_tool_is_offline() {
+    use std::os::unix::fs::PermissionsExt;
+    let project = Example::new("release");
+    // Keep the process boundary and exit codes, without a registry or an advisory database.
+    let cargo = project.0.join("cargo");
+    fs::write(&cargo, r#"#!/bin/sh
+case "$1" in
+  tree) echo 'adapter v1.0.0' ;;
+  audit) echo '{"vulnerabilities":{"list":[{"package":{"name":"adapter","version":"1.0.0"},"advisory":{"id":"test-advisory"}}]},"warnings":{}}'; exit 1 ;;
+  llvm-cov) echo '{"data":[{"totals":{"lines":{"covered":89,"count":100}}}]}'; exit "${FAIL_COVERAGE:-0}" ;;
+  metadata) echo '{"packages":[{"id":"a","name":"adapter","version":"1.0.0","license":"MIT"}],"resolve":{"nodes":[{"id":"a","dependencies":[]}]}}' ;;
+esac
+"#).unwrap();
+    let npm = project.0.join("npm");
+    fs::write(
+        &npm,
+        r#"#!/bin/sh
+case "$1" in
+  query) echo '[{"name":"client","location":"","to":[]}]' ;;
+  audit) echo "${NPM_REPORT:-offline}"; exit 1 ;;
+esac
+"#,
+    )
+    .unwrap();
+    for tool in [cargo, npm] {
+        fs::set_permissions(tool, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    fs::write(
+        project.0.join("client/package-lock.json"),
+        r#"{"packages":{"":{}}}"#,
+    )
+    .unwrap();
+    fs::write(
+        project.0.join("quality.toml"),
+        r#"name="sample"
+[rust]
+coverage={min_lines=90}
+policy={ban=["adapter"]}
+[frontend]
+path="client"
+check="lint"
+policy={deny_duplicates=true}
+"#,
+    )
+    .unwrap();
+    let run = || {
+        let mut cmd = project.cli();
+        cmd.env("PATH", &project.0)
+            .env_remove("FAIL_COVERAGE")
+            .env_remove("NPM_REPORT")
+            .args(["release", "--config", "quality.toml"]);
+        cmd
+    };
+    let output = run().output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let text = String::from_utf8(output.stdout).unwrap();
+    for expected in [
+        "Banned package: adapter",
+        "89.00%",
+        "test-advisory",
+        "in all-features tree",
+        "audit incomplete",
+        "1 resolved packages",
+    ] {
+        assert!(text.contains(expected), "{text}");
+    }
+    let output=run().env("FAIL_COVERAGE","1").env("NPM_REPORT",r#"{"metadata":{"vulnerabilities":{"total":1}},"vulnerabilities":{"widget":{"severity":"high"}}}"#).output().unwrap();
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        text.contains("Coverage command failed") && text.contains("widget (high)"),
+        "{text}"
+    );
+}
